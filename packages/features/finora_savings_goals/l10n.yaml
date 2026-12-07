@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: savings_goals_en.arb
+output-localization-file: savings_goals_localizations.dart
+output-class: SavingsGoalsLocalizations
+output-dir: lib/l10n/generated
+nullable-getter: false

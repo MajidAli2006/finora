@@ -1,0 +1,310 @@
+name: Release
+
+# Two entry points:
+#   * workflow_run: when the CI workflow finishes successfully on main, the
+#     development build is distributed to internal testers. Chaining off CI
+#     rather than off the push means a build is only ever distributed from a
+#     commit that passed analysis and tests, and the gate is not run twice.
+#   * workflow_dispatch: choose development or production. Production stays a
+#     deliberate human decision, never an automatic side effect of a merge.
+#     A dispatched run has no CI run attached, so `prepare` requires that CI
+#     has already succeeded for the exact commit being released.
+#
+# Jobs run with read-only tokens; only `publish` (production) may write to
+# the repository, and it only consumes the APK the build job uploaded.
+#
+# Secrets: FIREBASE_SERVICE_ACCOUNT, FIREBASE_APP_ID_ANDROID_{DEV,PROD},
+# FINORA_API_URL, ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Development tolerates their
+# absence (the lane skips distribution); production fails loudly without them.
+# See docs/engineering/release-process.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: Flavour to build and distribute
+        required: true
+        type: choice
+        options:
+          - development
+          - production
+
+permissions:
+  contents: read
+
+# One release per flavour at a time, never cancelled: a half-finished
+# production run must not be interrupted by the next dispatch.
+concurrency:
+  group: release-${{ inputs.flavor || 'development' }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Resolve flavour and guard the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A failed or cancelled CI run on main must not distribute anything.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      flavor: ${{ steps.flavor.outputs.name }}
+      sha: ${{ steps.sha.outputs.value }}
+      version: ${{ steps.version.outputs.value }}
+      tag: ${{ steps.version.outputs.tag }}
+      previous_tag: ${{ steps.previous.outputs.tag }}
+    steps:
+      - name: Resolve flavour
+        id: flavor
+        run: echo "name=${{ inputs.flavor || 'development' }}" >> "$GITHUB_OUTPUT"
+
+      # For workflow_run, github.sha is the tip of the default branch, not
+      # necessarily the commit CI tested; the run's head_sha is.
+      - name: Resolve commit
+        id: sha
+        run: echo "value=${{ github.event.workflow_run.head_sha || github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Production builds only from main
+        if: steps.flavor.outputs.name == 'production' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Production releases are built from refs/heads/main only; dispatched from ${{ github.ref }}."
+          exit 1
+
+      - name: Require a successful CI run for this commit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ steps.sha.outputs.value }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&status=success&per_page=1" --jq .total_count)
+          if [ "$count" = "0" ]; then
+            echo "::error::CI has not succeeded for $SHA; wait for it (or open a pull request so it runs) before releasing."
+            exit 1
+          fi
+
+      # Full history so the first release can fall back to the root commit as
+      # the lower bound of its release notes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.sha.outputs.value }}
+          fetch-depth: 0
+
+      - name: Read app version
+        id: version
+        run: |
+          version=$(grep '^version:' apps/finora_app/pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          [ -n "$version" ] || { echo "::error::No version in apps/finora_app/pubspec.yaml"; exit 1; }
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      # ls-remote exits 0 when the ref exists, 2 when it does not; anything
+      # else is a transport error and must not be mistaken for "absent".
+      - name: Refuse to release an existing tag
+        if: steps.flavor.outputs.name == 'production'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set +e
+          git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null
+          status=$?
+          set -e
+          case "$status" in
+            0) echo "::error::Tag $TAG already exists; bump the version in apps/finora_app/pubspec.yaml first."; exit 1 ;;
+            2) echo "Tag $TAG is free." ;;
+            *) echo "::error::git ls-remote failed with status $status"; exit 1 ;;
+          esac
+
+      # The newest existing v* tag bounds the release notes; left to guess,
+      # the changelog builder could compare a tag with itself. With no tag
+      # yet, the root commit makes the first release list everything.
+      - name: Find the previous release tag
+        if: steps.flavor.outputs.name == 'production'
+        id: previous
+        run: |
+          previous=$(git ls-remote --tags --refs origin 'refs/tags/v*' | awk -F/ '{print $NF}' | sort -V | tail -n 1)
+          if [ -z "$previous" ]; then
+            previous=$(git rev-list --max-parents=0 HEAD | tail -n 1)
+            echo "No previous tag; release notes start at root commit $previous."
+          else
+            echo "Previous tag: $previous"
+          fi
+          echo "tag=$previous" >> "$GITHUB_OUTPUT"
+
+  android:
+    name: Android ${{ needs.prepare.outputs.flavor }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # `secrets` cannot be read in a step's `if`, so presence checks are
+    # computed once here and the steps read the resulting flags.
+    env:
+      HAS_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+      HAS_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - name: Read Flutter version
+        id: flutter
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
+          cache: true
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      # Melos is pinned to the FVM SDK for local work (`sdkPath` in
+      # pubspec.yaml); on the runner the SDK comes from flutter-action, so
+      # the pin is overridden with the environment Melos honours. Melos itself
+      # is the version locked in pubspec.lock, run from the workspace.
+      - name: Bootstrap workspace
+        run: |
+          echo "MELOS_SDK_PATH=$FLUTTER_ROOT" >> "$GITHUB_ENV"
+          export MELOS_SDK_PATH="$FLUTTER_ROOT"
+          dart run melos bootstrap
+
+      - name: Write Firebase service account
+        if: env.HAS_FIREBASE_SERVICE_ACCOUNT == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          echo "FIREBASE_SERVICE_ACCOUNT_FILE=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+
+      # key.properties is git-ignored; build.gradle.kts reads it to sign the
+      # release build. Without it the production lane refuses to build.
+      - name: Write release keystore
+        if: env.HAS_ANDROID_KEYSTORE == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [ -n "${!name}" ] || { echo "::error::$name is empty while ANDROID_KEYSTORE_BASE64 is set"; exit 1; }
+          done
+          keystore="$RUNNER_TEMP/finora-release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          cat > apps/finora_app/android/key.properties <<EOT
+          storeFile=$keystore
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOT
+
+      - name: Build and distribute
+        env:
+          FINORA_API_URL: ${{ secrets.FINORA_API_URL }}
+          FIREBASE_APP_ID_ANDROID_DEV: ${{ secrets.FIREBASE_APP_ID_ANDROID_DEV }}
+          FIREBASE_APP_ID_ANDROID_PROD: ${{ secrets.FIREBASE_APP_ID_ANDROID_PROD }}
+        run: >
+          bundle exec fastlane android distribute_${{ needs.prepare.outputs.flavor }}
+          build_number:${{ github.run_number }}
+
+      - name: Keep the production APK for the release job
+        if: needs.prepare.outputs.flavor == 'production'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: finora-production-apk
+          path: apps/finora_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Tag and publish the GitHub release
+    needs: [prepare, android]
+    if: needs.prepare.outputs.flavor == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The only job allowed to write: it creates the tag and the release.
+    permissions:
+      contents: write
+    steps:
+      # Needed for .github/changelog-config.json; nothing is built here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: finora-production-apk
+          path: ${{ runner.temp }}/apk
+
+      - name: Release notes from merged pull requests
+        id: notes
+        uses: mikepenz/release-changelog-builder-action@fd5e5bd95bc816fdb5da704f80acfdb18895aca6 # v6.6
+        with:
+          configuration: .github/changelog-config.json
+          fromTag: ${{ needs.prepare.outputs.previous_tag }}
+          toTag: ${{ needs.prepare.outputs.sha }}
+          failOnError: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag the production release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          target_commitish: ${{ needs.prepare.outputs.sha }}
+          name: Finora ${{ needs.prepare.outputs.version }}
+          body: ${{ steps.notes.outputs.changelog }}
+          files: ${{ runner.temp }}/apk/app-release.apk
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  ios:
+    name: iOS build validation
+    needs: prepare
+    # CI already compiles iOS for every push; the production entrypoint is
+    # only re-validated with the release toolchain for a production release.
+    if: needs.prepare.outputs.flavor == 'production'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - name: Read Flutter version
+        id: flutter
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
+          cache: true
+
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: Bootstrap workspace
+        run: |
+          echo "MELOS_SDK_PATH=$FLUTTER_ROOT" >> "$GITHUB_ENV"
+          export MELOS_SDK_PATH="$FLUTTER_ROOT"
+          dart run melos bootstrap
+
+      # Signing needs an Apple Developer team; until one is attached to the
+      # project the lane proves the production entrypoint compiles for iOS.
+      - name: Validate production build
+        run: bundle exec fastlane ios validate_production

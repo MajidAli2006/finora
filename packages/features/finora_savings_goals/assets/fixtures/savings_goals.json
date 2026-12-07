@@ -1,0 +1,46 @@
+[
+  {
+    "id": "goal-japan",
+    "name": "Trip to Japan",
+    "icon": "flight",
+    "targetMinor": 450000,
+    "savedMinor": 287500,
+    "currency": "GBP",
+    "deadlineDaysAhead": 140,
+    "createdDaysAgo": 95,
+    "colorIndex": 0
+  },
+  {
+    "id": "goal-emergency",
+    "name": "Emergency fund",
+    "icon": "shield",
+    "targetMinor": 1000000,
+    "savedMinor": 640000,
+    "currency": "GBP",
+    "deadlineDaysAhead": null,
+    "createdDaysAgo": 300,
+    "colorIndex": 1
+  },
+  {
+    "id": "goal-bike",
+    "name": "Gravel bike",
+    "icon": "bike",
+    "targetMinor": 180000,
+    "savedMinor": 42000,
+    "currency": "GBP",
+    "deadlineDaysAhead": 60,
+    "createdDaysAgo": 20,
+    "colorIndex": 2
+  },
+  {
+    "id": "goal-laptop",
+    "name": "New laptop",
+    "icon": "laptop",
+    "targetMinor": 220000,
+    "savedMinor": 220000,
+    "currency": "GBP",
+    "deadlineDaysAhead": null,
+    "createdDaysAgo": 200,
+    "colorIndex": 4
+  }
+]

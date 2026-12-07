@@ -1,0 +1,56 @@
+[
+  {
+    "id": "ntf-001",
+    "type": "transaction",
+    "title": "Large payment",
+    "body": "Riverside Lettings charged £1,425.00 to Everyday Current.",
+    "hoursAgo": 3,
+    "read": false,
+    "referenceId": null
+  },
+  {
+    "id": "ntf-002",
+    "type": "budget",
+    "title": "Dining is 80% spent",
+    "body": "You have used £192 of your £240 dining budget this month.",
+    "hoursAgo": 9,
+    "read": false,
+    "referenceId": null
+  },
+  {
+    "id": "ntf-003",
+    "type": "goal",
+    "title": "Goal reached",
+    "body": "New laptop is fully funded. Time to treat yourself.",
+    "hoursAgo": 30,
+    "read": true,
+    "referenceId": "goal-laptop"
+  },
+  {
+    "id": "ntf-004",
+    "type": "security",
+    "title": "New sign-in",
+    "body": "Your account was accessed from a new device in London.",
+    "hoursAgo": 52,
+    "read": true,
+    "referenceId": null
+  },
+  {
+    "id": "ntf-005",
+    "type": "system",
+    "title": "Statement ready",
+    "body": "Your November statement for Platinum Credit is available.",
+    "hoursAgo": 96,
+    "read": true,
+    "referenceId": "acc-credit"
+  },
+  {
+    "id": "ntf-006",
+    "type": "goal",
+    "title": "Keep it up",
+    "body": "Trip to Japan is 64% funded with 20 weeks to go.",
+    "hoursAgo": 140,
+    "read": true,
+    "referenceId": "goal-japan"
+  }
+]

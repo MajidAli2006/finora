@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "retry": "Try again",
+  "loading": "Loading",
+  "close": "Close",
+  "somethingWentWrong": "Something went wrong",
+  "nothingHere": "Nothing here yet",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "percentOfTotal": "{percent}% of total",
+  "@percentOfTotal": {"placeholders": {"percent": {"type": "String"}}},
+  "chartSeriesSummary": "{label}: {value}",
+  "@chartSeriesSummary": {"placeholders": {"label": {"type": "String"}, "value": {"type": "String"}}},
+  "increasedBy": "Up {amount}",
+  "@increasedBy": {"placeholders": {"amount": {"type": "String"}}},
+  "decreasedBy": "Down {amount}",
+  "@decreasedBy": {"placeholders": {"amount": {"type": "String"}}},
+  "unchanged": "Unchanged",
+  "navigationMenu": "Navigation"
+}

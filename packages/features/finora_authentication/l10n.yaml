@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: authentication_en.arb
+output-localization-file: authentication_localizations.dart
+output-class: AuthenticationLocalizations
+output-dir: lib/l10n/generated
+nullable-getter: false

@@ -1,0 +1,17 @@
+name: finora_core
+description: Framework-free domain primitives shared across Finora packages (Result, Failure, Money, Clock, environment).
+version: 1.0.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  equatable: ^3.0.0
+  intl: ^0.20.2
+  meta: ^1.16.0
+
+dev_dependencies:
+  test: ^1.25.0
+  very_good_analysis: ^10.3.0

@@ -1,0 +1,196 @@
+name: finora_workspace
+description: Finora monorepo. Pub workspace root plus Melos configuration.
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+
+# Pub workspaces (Dart 3.5+) resolve every package below against one shared
+# lockfile. Melos 7+ reads this same list, so there is no separate melos.yaml.
+workspace:
+  - apps/finora_app
+  - apps/finora_widgetbook
+  - packages/finora_core
+  - packages/finora_networking
+  - packages/finora_storage
+  - packages/finora_security
+  - packages/finora_analytics
+  - packages/finora_design_system
+  - packages/finora_feature_flags
+  - packages/finora_testing
+  - packages/features/finora_authentication
+  - packages/features/finora_dashboard
+  - packages/features/finora_accounts
+  - packages/features/finora_transactions
+  - packages/features/finora_spending_insights
+  - packages/features/finora_savings_goals
+  - packages/features/finora_notifications
+  - packages/features/finora_settings
+
+dev_dependencies:
+  melos: ^8.10.2
+
+melos:
+  name: finora
+  sdkPath: .fvm/flutter_sdk
+
+  categories:
+    apps:
+      - apps/*
+    infrastructure:
+      - packages/finora_core
+      - packages/finora_networking
+      - packages/finora_storage
+      - packages/finora_security
+      - packages/finora_analytics
+      - packages/finora_feature_flags
+      - packages/finora_testing
+    design:
+      - packages/finora_design_system
+    features:
+      - packages/features/*
+
+  command:
+    bootstrap:
+      hooks:
+        post: melos run gen
+
+  scripts:
+    setup:
+      description: One-shot workspace setup after cloning (resolve, generate, verify).
+      run: melos bootstrap && melos run analyze
+
+    gen:
+      description: Run every code generator (currently only flutter gen-l10n).
+      exec: >
+        bash -c 'if [ -f l10n.yaml ]; then flutter gen-l10n; fi'
+      packageFilters:
+        flutter: true
+
+    l10n:check:
+      description: Every translation defines exactly the template's keys and placeholders (CI).
+      run: dart run scripts/check_l10n.dart
+
+    # Source roots are listed explicitly for the same reason as `analyze`:
+    # `apps/finora_app/build` holds third-party Swift package checkouts.
+    format:
+      description: Format every Dart source file in the workspace.
+      run: >
+        dart format
+        apps/finora_app/lib apps/finora_app/test apps/finora_app/integration_test
+        apps/finora_widgetbook/lib packages scripts
+
+    format:check:
+      description: Verify formatting without writing (CI).
+      run: >
+        dart format --output=none --set-exit-if-changed
+        apps/finora_app/lib apps/finora_app/test apps/finora_app/integration_test
+        apps/finora_widgetbook/lib packages scripts
+
+    analyze:
+      description: Static analysis for every package, infos are fatal.
+      # Source roots are listed explicitly: analysing `.` would also pick up
+      # the Swift package checkouts an iOS build leaves under build/, which
+      # carry their own pubspecs and so escape the analyzer's exclude list.
+      run: >
+        flutter analyze --fatal-infos
+        apps/finora_app/lib apps/finora_app/test apps/finora_app/integration_test
+        apps/finora_widgetbook/lib packages scripts
+
+    arch:check:
+      description: Validate package dependency direction and feature isolation.
+      run: dart run scripts/check_architecture.dart
+
+    test:
+      description: Unit and widget tests for every package that has a test directory.
+      exec: flutter test --no-pub --reporter expanded
+      packageFilters:
+        dirExists: test
+        ignore:
+          - finora_widgetbook
+
+    test:unit:
+      description: Unit tests only (pure Dart packages and domain/data layers).
+      exec: flutter test --no-pub --exclude-tags "widget,golden"
+      packageFilters:
+        dirExists: test
+        ignore:
+          - finora_widgetbook
+
+    test:widget:
+      description: Widget tests only.
+      exec: flutter test --no-pub --tags widget
+      packageFilters:
+        dirExists: test
+        ignore:
+          - finora_widgetbook
+
+    test:golden:
+      description: Golden tests only (deterministic CI goldens via alchemist).
+      exec: flutter test --no-pub --tags golden
+      packageFilters:
+        dirExists: test
+        ignore:
+          - finora_widgetbook
+
+    test:golden:update:
+      description: Regenerate golden files.
+      exec: flutter test --no-pub --tags golden --update-goldens
+      packageFilters:
+        dirExists: test
+        ignore:
+          - finora_widgetbook
+
+    coverage:
+      description: Run tests with coverage and merge into coverage/lcov.info.
+      run: bash scripts/coverage.sh
+
+    clean:
+      description: Remove build output and generated artefacts in every package.
+      exec: flutter clean
+      packageFilters:
+        flutter: true
+
+    run:demo:
+      description: Run the app in demo mode (no credentials required).
+      run: cd apps/finora_app && flutter run -t lib/main_demo.dart
+
+    run:dev:
+      description: Run the app in development mode.
+      run: cd apps/finora_app && flutter run -t lib/main_development.dart
+
+    run:prod:
+      description: Run the app in production mode.
+      run: cd apps/finora_app && flutter run -t lib/main_production.dart
+
+    build:android:
+      description: Android release APK of the production entrypoint.
+      run: cd apps/finora_app && flutter build apk --release -t lib/main_production.dart
+
+    build:android:dev:
+      description: Android debug APK of the development entrypoint.
+      run: cd apps/finora_app && flutter build apk --debug -t lib/main_development.dart
+
+    build:ios:
+      description: iOS build validation without code signing.
+      run: cd apps/finora_app && flutter build ios --no-codesign -t lib/main_production.dart
+
+    build:web:
+      description: Web build of the demo entrypoint.
+      run: cd apps/finora_app && flutter build web --release -t lib/main_demo.dart
+
+    widgetbook:
+      description: Run the Widgetbook component catalogue in Chrome.
+      run: cd apps/finora_widgetbook && flutter run -d chrome
+
+    widgetbook:build:
+      description: Build the Widgetbook catalogue for the web.
+      run: cd apps/finora_widgetbook && flutter build web --release
+
+    integration:
+      description: Integration tests on the first connected device.
+      run: cd apps/finora_app && flutter test integration_test
+
+    fastlane:
+      description: Show the available Fastlane lanes.
+      run: bundle exec fastlane lanes

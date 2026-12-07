@@ -1,0 +1,50 @@
+[
+  {
+    "id": "acc-current",
+    "name": "Everyday Current",
+    "type": "current",
+    "institution": "Monzo",
+    "maskedNumber": "4821",
+    "currency": "GBP",
+    "openingBalanceMinor": 455000,
+    "balanceMinor": 241698,
+    "colorIndex": 0,
+    "lastUpdatedHoursAgo": 22
+  },
+  {
+    "id": "acc-savings",
+    "name": "Rainy Day Savings",
+    "type": "savings",
+    "institution": "Marcus",
+    "maskedNumber": "0937",
+    "currency": "GBP",
+    "openingBalanceMinor": 1215000,
+    "balanceMinor": 1462884,
+    "colorIndex": 1,
+    "lastUpdatedHoursAgo": 9
+  },
+  {
+    "id": "acc-credit",
+    "name": "Platinum Credit",
+    "type": "credit",
+    "institution": "American Express",
+    "maskedNumber": "3005",
+    "currency": "GBP",
+    "openingBalanceMinor": -92000,
+    "balanceMinor": -99791,
+    "colorIndex": 3,
+    "lastUpdatedHoursAgo": 30
+  },
+  {
+    "id": "acc-invest",
+    "name": "Index Portfolio",
+    "type": "investment",
+    "institution": "Vanguard",
+    "maskedNumber": "7712",
+    "currency": "GBP",
+    "openingBalanceMinor": 2460000,
+    "balanceMinor": 2662324,
+    "colorIndex": 4,
+    "lastUpdatedHoursAgo": 27
+  }
+]

@@ -1,0 +1,7 @@
+for_platform :android do
+  package_name("com.finora.app")
+end
+
+for_platform :ios do
+  app_identifier("com.finora.app")
+end

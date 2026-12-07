@@ -1,0 +1,15 @@
+{
+  "categories": [
+    { "title": "## Features", "labels": [], "rules": [{ "pattern": "^feat", "on_property": "title", "flags": "gimu" }] },
+    { "title": "## Fixes", "labels": [], "rules": [{ "pattern": "^fix", "on_property": "title", "flags": "gimu" }] },
+    { "title": "## Performance", "labels": [], "rules": [{ "pattern": "^perf", "on_property": "title", "flags": "gimu" }] },
+    { "title": "## Documentation", "labels": [], "rules": [{ "pattern": "^docs", "on_property": "title", "flags": "gimu" }] },
+    { "title": "## Internal", "labels": [], "rules": [{ "pattern": "^(chore|refactor|test|ci|build)", "on_property": "title", "flags": "gimu" }] }
+  ],
+  "template": "#{{CHANGELOG}}",
+  "pr_template": "- #{{TITLE}} (##{{NUMBER}})",
+  "empty_template": "- No user-facing changes",
+  "duplicate_filter": { "pattern": "\\s*\\(#\\d+\\)\\s*$", "on_property": "title" },
+  "max_pull_requests": 500,
+  "max_back_track_time_days": 365
+}

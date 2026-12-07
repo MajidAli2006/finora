@@ -1,0 +1,27 @@
+name: finora_design_system
+description: "Finora design system: tokens, themes, atoms, molecules, organisms, charts, responsive and accessibility foundations."
+version: 1.0.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  meta: ^1.16.0
+
+dev_dependencies:
+  alchemist: ^0.15.0
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^10.3.0
+
+flutter:
+  generate: true
+  uses-material-design: true

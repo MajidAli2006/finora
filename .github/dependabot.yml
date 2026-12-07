@@ -1,0 +1,25 @@
+# Weekly dependency updates for the three ecosystems that pin versions in
+# this repository. Actions are SHA-pinned with a version comment, which
+# Dependabot keeps in step.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+
+  - package-ecosystem: bundler
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
