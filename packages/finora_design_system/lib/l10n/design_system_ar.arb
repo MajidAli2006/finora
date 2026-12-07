@@ -1,0 +1,16 @@
+{
+  "@@locale": "ar",
+  "retry": "حاول مرة أخرى",
+  "loading": "جارٍ التحميل",
+  "close": "إغلاق",
+  "somethingWentWrong": "حدث خطأ ما",
+  "nothingHere": "لا يوجد شيء هنا بعد",
+  "showPassword": "إظهار كلمة المرور",
+  "hidePassword": "إخفاء كلمة المرور",
+  "percentOfTotal": "{percent}٪ من الإجمالي",
+  "chartSeriesSummary": "{label}: {value}",
+  "increasedBy": "ارتفاع بمقدار {amount}",
+  "decreasedBy": "انخفاض بمقدار {amount}",
+  "unchanged": "بدون تغيير",
+  "navigationMenu": "التنقل"
+}

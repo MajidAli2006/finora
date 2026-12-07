@@ -1,0 +1,22 @@
+{
+  "@@locale": "ar",
+  "appName": "فينورا",
+  "navHome": "الرئيسية",
+  "navAccounts": "الحسابات",
+  "navActivity": "النشاط",
+  "navInsights": "التحليلات",
+  "navGoals": "الأهداف",
+  "navSettings": "الإعدادات",
+  "lockTitle": "فينورا مقفل",
+  "lockBody": "افتح القفل لعرض أرصدتك.",
+  "unlock": "فتح القفل",
+  "unlockReason": "فتح قفل فينورا",
+  "unlockFailed": "تعذّر التحقق من هويتك. حاول مرة أخرى.",
+  "notFoundTitle": "الصفحة غير موجودة",
+  "notFoundBody": "هذا الرابط لا يؤدي إلى أي مكان في فينورا.",
+  "goHome": "الذهاب إلى الرئيسية",
+  "accountActivity": "نشاط {name}",
+  "categoryActivity": "مصروفات {category}",
+  "sessionExpired": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
+  "signedOutInactive": "تم تسجيل خروجك بعد فترة من عدم النشاط."
+}

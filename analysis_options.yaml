@@ -1,0 +1,54 @@
+# Shared analysis configuration for every package in the workspace. Each
+# package's analysis_options.yaml includes this file so the rules stay in one
+# place. very_good_analysis is stricter than flutter_lints; two rules are
+# relaxed deliberately (see comments).
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    # Generated localisations are excluded below; anything else that trips
+    # these is a real problem.
+    missing_required_param: error
+    missing_return: error
+    dead_code: warning
+  exclude:
+    - "**/*.g.dart"
+    - "**/l10n/generated/**"
+    - "**/build/**"
+    - ".dart_tool/**"
+
+linter:
+  rules:
+    # Names are expected to be self-explanatory; doc comments are reserved for
+    # genuinely non-obvious contracts rather than every public member.
+    public_member_api_docs: false
+    # Single-method abstract classes (repository contracts, strategies) are a
+    # deliberate seam for dependency inversion, not an accident to flag.
+    one_member_abstracts: false
+    # Interfaces for cross-package contracts are intentional.
+    avoid_classes_with_only_static_members: false
+    # Private-constructor "namespace" classes for tokens are used in the design system.
+    prefer_relative_imports: false
+    always_use_package_imports: true
+    avoid_print: true
+    cancel_subscriptions: true
+    close_sinks: true
+    unawaited_futures: true
+    discarded_futures: true
+    prefer_final_locals: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    require_trailing_commas: true
+    sort_pub_dependencies: true
+    use_build_context_synchronously: true
+    unnecessary_lambdas: true
+    avoid_dynamic_calls: true
+    avoid_slow_async_io: true
+    no_runtimeType_toString: true
+    avoid_catches_without_on_clauses: true
+    sort_constructors_first: true
+    lines_longer_than_80_chars: true

@@ -1,0 +1,41 @@
+name: finora_dashboard
+description: Overview of balances, net worth, cash flow, recent activity and goals.
+version: 1.0.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+dependencies:
+  bloc_concurrency: ^0.3.1
+  equatable: ^3.0.0
+  finora_accounts:
+  finora_analytics:
+  finora_core:
+  finora_design_system:
+  finora_networking:
+  finora_savings_goals:
+  finora_storage:
+  finora_transactions:
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.1.2
+  flutter_localizations:
+    sdk: flutter
+  get_it: ^9.3.0
+  intl: ^0.20.2
+  meta: ^1.16.0
+
+dev_dependencies:
+  bloc_test: ^10.0.1
+  finora_testing:
+  flutter_test:
+    sdk: flutter
+  mocktail: ^1.0.5
+  very_good_analysis: ^10.3.0
+
+flutter:
+  uses-material-design: true
+  generate: true

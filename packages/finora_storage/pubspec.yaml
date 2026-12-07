@@ -1,0 +1,24 @@
+name: finora_storage
+description: Key-value and cache storage contracts with a Hive CE implementation and cache policies.
+version: 1.0.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+dependencies:
+  equatable: ^3.0.0
+  finora_core:
+  flutter:
+    sdk: flutter
+  hive_ce: ^2.24.0
+  hive_ce_flutter: ^2.6.0
+  meta: ^1.16.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  mocktail: ^1.0.5
+  very_good_analysis: ^10.3.0

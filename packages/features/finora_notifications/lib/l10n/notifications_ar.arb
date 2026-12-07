@@ -1,0 +1,23 @@
+{
+  "@@locale": "ar",
+  "title": "الإشعارات",
+  "markAllRead": "تحديد الكل كمقروء",
+  "today": "اليوم",
+  "thisWeek": "هذا الأسبوع",
+  "earlier": "سابقًا",
+  "unread": "غير مقروء",
+  "emptyTitle": "أنت على اطلاع بكل شيء",
+  "emptyMessage": "سيظهر النشاط الجديد على حساباتك هنا.",
+  "loadError": "تعذر تحميل إشعاراتك.",
+  "updateFailed": "تعذر التحديث. يرجى المحاولة مرة أخرى.",
+  "digestTitle": "الملخص اليومي",
+  "digestBody": "{count, plural, =0{لا جديد منذ الأمس.} =1{إشعار واحد غير مقروء.} =2{إشعاران غير مقروءين.} few{{count} إشعارات غير مقروءة.} many{{count} إشعارًا غير مقروء.} other{{count} إشعار غير مقروء.}}",
+  "typeTransaction": "المعاملات",
+  "typeBudget": "الميزانيات",
+  "typeGoal": "الأهداف",
+  "typeSecurity": "الأمان",
+  "typeSystem": "التحديثات",
+  "unreadCount": "{count, plural, =1{1 غير مقروء} =2{2 غير مقروءين} few{{count} غير مقروءة} many{{count} غير مقروءًا} other{{count} غير مقروء}}",
+  "notificationSemantics": "{status}. {title}. {body}. {time}",
+  "read": "مقروء"
+}

@@ -1,0 +1,124 @@
+# Lanes shell out to `flutter build` from the app directory rather than
+# driving Gradle or Xcode directly: flavours in Finora are Dart entrypoints
+# (main_development.dart, main_production.dart), so choosing a flavour means
+# choosing which entrypoint to compile.
+#
+# Build numbers are supplied per build (CI passes the workflow run number)
+# so every distributed binary is distinguishable; the version in pubspec
+# stays a deliberate, committed decision.
+
+APP_DIR = File.expand_path("../apps/finora_app", __dir__)
+APK_DIR = File.join(APP_DIR, "build/app/outputs/flutter-apk")
+PUBSPEC = File.join(APP_DIR, "pubspec.yaml")
+KEY_PROPERTIES = File.join(APP_DIR, "android/key.properties")
+
+default_platform(:android)
+
+# GitHub Actions passes an unset secret as an empty string, so a presence
+# check on ENV alone is not enough: blank values count as absent everywhere.
+def env_value(name)
+  value = ENV[name].to_s.strip
+  value.empty? ? nil : value
+end
+
+def require_env(name, reason)
+  env_value(name) || UI.user_error!("#{name} is not set; #{reason}.")
+end
+
+# Semantic version from pubspec (`1.2.3+4` -> `1.2.3`); the build number is
+# appended when one is supplied so testers can tell two builds apart.
+def app_version(build_number = nil)
+  match = File.read(PUBSPEC).match(/^version:\s*(\S+)/)
+  UI.user_error!("No `version:` line in #{PUBSPEC}.") unless match
+  version = match[1].split("+").first
+  build_number ? "#{version}+#{build_number}" : version
+end
+
+def flutter_build(*args, build_number: nil)
+  args += ["--build-number=#{build_number}"] if build_number
+  Dir.chdir(APP_DIR) { sh("flutter", "build", *args) }
+end
+
+def dart_defines(build_number: nil)
+  defines = ["--dart-define=FINORA_VERSION=#{app_version(build_number)}"]
+  api_url = env_value("FINORA_API_URL")
+  defines << "--dart-define=FINORA_API_URL=#{api_url}" if api_url
+  defines << "--dart-define=FINORA_FIREBASE=true" if service_account_file
+  defines
+end
+
+def service_account_file
+  path = env_value("FIREBASE_SERVICE_ACCOUNT_FILE")
+  path if path && File.file?(path)
+end
+
+# Development builds may skip distribution (forks, dry runs, missing
+# secrets). Production never may: a tagged release that silently reached
+# nobody would look like a success in the workflow log.
+def distribute(app_id_env, apk, required:)
+  app_id = env_value(app_id_env)
+  credentials = service_account_file
+  unless app_id && credentials
+    problem = "#{app_id_env} or FIREBASE_SERVICE_ACCOUNT_FILE is not set or does not point at a file"
+    UI.user_error!("#{problem}; a production build must be distributed.") if required
+    UI.important("#{problem}; built #{apk} but skipped distribution.")
+    return
+  end
+  firebase_app_distribution(
+    app: app_id,
+    apk_path: apk,
+    groups: env_value("FIREBASE_TESTER_GROUPS") || "internal",
+    service_credentials_file: credentials,
+    release_notes: env_value("RELEASE_NOTES") || "Automated build #{env_value('GITHUB_RUN_NUMBER') || 'local'}",
+  )
+end
+
+platform :android do
+  desc "Debug APK of the development flavour"
+  lane :build_development do |options|
+    flutter_build(
+      "apk", "--debug", "-t", "lib/main_development.dart",
+      *dart_defines(build_number: options[:build_number]),
+      build_number: options[:build_number],
+    )
+  end
+
+  desc "Release APK of the production flavour (release keystore and API URL required)"
+  lane :build_production do |options|
+    # build.gradle.kts falls back to the debug key when key.properties is
+    # absent; that is fine for local runs but never for a production APK.
+    unless File.file?(KEY_PROPERTIES)
+      UI.user_error!("#{KEY_PROPERTIES} is missing; a production APK must be signed with the release keystore.")
+    end
+    require_env("FINORA_API_URL", "a production build must point at the real API")
+    flutter_build(
+      "apk", "--release", "-t", "lib/main_production.dart",
+      *dart_defines(build_number: options[:build_number]),
+      build_number: options[:build_number],
+    )
+  end
+
+  desc "Build the development flavour and send it to internal testers"
+  lane :distribute_development do |options|
+    build_development(build_number: options[:build_number])
+    distribute("FIREBASE_APP_ID_ANDROID_DEV", File.join(APK_DIR, "app-debug.apk"), required: false)
+  end
+
+  desc "Build the production flavour and send it to the production tester group"
+  lane :distribute_production do |options|
+    build_production(build_number: options[:build_number])
+    distribute("FIREBASE_APP_ID_ANDROID_PROD", File.join(APK_DIR, "app-release.apk"), required: true)
+  end
+end
+
+platform :ios do
+  desc "Prove the development flavour compiles for iOS (no signing)"
+  lane :validate_development do
+    flutter_build("ios", "--no-codesign", "-t", "lib/main_development.dart", *dart_defines)
+  end
+
+  desc "Prove the production flavour compiles for iOS (no signing)"
+  lane :validate_production do
+    flutter_build("ios", "--no-codesign", "-t", "lib/main_production.dart", *dart_defines)
+  end
+end
