@@ -14,7 +14,7 @@ dependencies:
   finora_storage:
   flutter:
     sdk: flutter
-  meta: ^1.16.0
+  meta: ^1.19.0
 
 dev_dependencies:
   flutter_test:
