@@ -10,7 +10,7 @@ environment:
 
 dependencies:
   alchemist: ^0.15.0
-  bloc_test: ^10.0.1
+  bloc_test: ^10.0.2
   finora_core:
   finora_design_system:
   flutter:
