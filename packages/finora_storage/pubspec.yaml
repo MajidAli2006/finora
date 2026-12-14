@@ -13,7 +13,7 @@ dependencies:
   finora_core:
   flutter:
     sdk: flutter
-  hive_ce: ^2.24.0
+  hive_ce: ^2.25.0
   hive_ce_flutter: ^2.6.0
   meta: ^1.16.0
 
